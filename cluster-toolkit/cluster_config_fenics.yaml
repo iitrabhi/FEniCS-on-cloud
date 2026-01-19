@@ -1,0 +1,40 @@
+blueprint_name: fea16
+
+vars:
+  project_id: superb-infusion-459000-u5
+  deployment_name: fea16
+  region: us-central1
+  zone: us-central1-a
+
+deployment_groups:
+- group: fea
+  modules:
+  - id: node16
+    source: modules/compute/vm-instance
+    settings:
+      instance_count: 1
+      machine_type: c2-standard-16
+      zone: $(vars.zone)
+      
+      # 🌟 ADDED: NETWORK CONFIGURATION FIX 🌟
+      # -------------------------------------
+      network_self_link: default 
+      subnetwork_self_link: regions/us-central1/subnetworks/default 
+      # -------------------------------------
+      
+      instance_image:
+        project: ubuntu-os-cloud
+        family: ubuntu-2204-lts
+      disk_size_gb: 50
+      metadata:
+        startup-script: |
+          apt update
+          apt install -y wget python3-pip
+
+          # Install fenics 2019
+          apt-get install -y software-properties-common
+          add-apt-repository -y ppa:fenics-packages/fenics
+          apt-get update
+          apt-get install -y fenics
+
+          chown ubuntu:ubuntu /home/ubuntu/.bashrc

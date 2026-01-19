@@ -1,0 +1,58 @@
+blueprint_name: fea16
+
+vars:
+  project_id: superb-infusion-459000-u5
+  deployment_name: fea16
+  region: us-central1
+  zone: us-central1-a
+
+deployment_groups:
+- group: fea
+  modules:
+  - id: node16
+    source: modules/compute/vm-instance
+    settings:
+      instance_count: 3
+      machine_type: c2-standard-16
+      zone: $(vars.zone)
+      
+      # 🌟 ADDED: NETWORK CONFIGURATION FIX 🌟
+      # -------------------------------------
+      network_self_link: default 
+      subnetwork_self_link: regions/us-central1/subnetworks/default 
+      # -------------------------------------
+      
+      instance_image:
+        project: ubuntu-os-cloud
+        family: ubuntu-2204-lts
+      disk_size_gb: 50
+      metadata:
+        startup-script: |
+          apt update
+          apt install -y wget python3-pip
+
+          # Install Miniconda
+          wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh -O miniconda.sh
+          bash miniconda.sh -b -p /opt/miniconda
+
+          # Properly initialize conda for non-interactive shell
+          export PATH="/opt/miniconda/bin:$PATH"
+          source /opt/miniconda/etc/profile.d/conda.sh
+
+          conda config --set channel_priority strict
+          conda config --add channels conda-forge
+
+          # Accept the TOS for default channels (required on first conda use)
+          /opt/miniconda/bin/conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/main || true
+          /opt/miniconda/bin/conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/r || true
+
+          # Create FEniCSx environment
+          conda create -y -n fenicsx python=3.10
+          conda install -y -n fenicsx -c conda-forge fenics-dolfinx mpich pyvista
+
+          # Auto-activate on SSH login
+          echo 'export PATH="/opt/miniconda/bin:$PATH"' >> ~/.bashrc
+          echo 'source /opt/miniconda/etc/profile.d/conda.sh' >> ~/.bashrc
+          echo 'conda activate fenicsx' >> ~/.bashrc
+
+          chown ubuntu:ubuntu /home/ubuntu/.bashrc

@@ -1,0 +1,23 @@
+Advanced Deployment Instructions
+================================
+
+Terraform group 'fea' was successfully created in directory fea16/fea
+To deploy, run the following commands:
+
+terraform -chdir=fea16/fea init
+terraform -chdir=fea16/fea validate
+terraform -chdir=fea16/fea apply
+
+Destroying infrastructure when no longer needed
+===============================================
+
+Automated
+---------
+
+gcluster destroy fea16
+
+Advanced / Manual
+-----------------
+Infrastructure should be destroyed in reverse order of creation:
+
+terraform -chdir=fea16/fea destroy
